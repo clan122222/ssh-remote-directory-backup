@@ -37,13 +37,43 @@ server1_etc_x-ui_20260419-203000.tar.gz
 - доступ к серверу по SSH;
 - `tar` на удалённой Linux-машине.
 
+Если вы запускаете проект через `run_backup.bat`, зависимости ставятся автоматически в локальное окружение `.venv`.
+
 Установка зависимостей:
 
 ```powershell
 python -m pip install -r requirements.txt
 ```
 
-## Быстрый запуск
+## Запуск одной кнопкой в Windows
+
+Самый простой способ:
+
+1. Скачайте проект.
+2. Откройте папку проекта.
+3. Запустите `run_backup.bat` двойным кликом.
+
+`run_backup.bat` автоматически:
+
+- проверит наличие Python 3;
+- создаст локальное виртуальное окружение `.venv`;
+- проверит наличие `pip`;
+- установит зависимости из `requirements.txt`;
+- объяснит причину ошибки, если установка невозможна;
+- запустит основной скрипт бэкапа.
+
+Если Python не установлен, bat-файл покажет ссылку на установщик:
+
+```text
+https://www.python.org/downloads/
+```
+
+При установке Python на Windows включите:
+
+- `Add python.exe to PATH`;
+- `py launcher`.
+
+## Ручной быстрый запуск
 
 Интерактивный режим:
 
@@ -62,26 +92,32 @@ run_backup.bat
 Пример без `sudo`:
 
 ```powershell
-python backup_remote_directory.py \
-  --host 1.2.3.4 \
-  --port 22 \
-  --username root \
-  --remote-dir /etc/x-ui \
-  --local-dir C:\backups \
-  --non-interactive \
+python backup_remote_directory.py `
+  --host 1.2.3.4 `
+  --port 22 `
+  --username root `
+  --remote-dir /etc/x-ui `
+  --local-dir C:\backups `
+  --non-interactive `
   --accept-new-host-key
 ```
 
 Пример с `sudo`:
 
 ```powershell
-python backup_remote_directory.py \
-  --host example.com \
-  --username admin \
-  --remote-dir /opt/app \
-  --local-dir D:\server-backups \
-  --use-sudo \
+python backup_remote_directory.py `
+  --host example.com `
+  --username admin `
+  --remote-dir /opt/app `
+  --local-dir D:\server-backups `
+  --use-sudo `
   --accept-new-host-key
+```
+
+Через bat-файл тоже можно передавать параметры:
+
+```powershell
+.\run_backup.bat --host example.com --username admin --remote-dir /opt/app --local-dir D:\server-backups --accept-new-host-key
 ```
 
 Скрипт всё равно безопасно запросит:
@@ -134,9 +170,10 @@ sudo -S -p '' tar -czf - -C / path/to/dir
 
 ```text
 backup_remote_directory.py  # основной скрипт
-run_backup.bat             # быстрый запуск в Windows
+run_backup.bat             # запуск одной кнопкой в Windows
 requirements.txt           # зависимости
 LICENSE                    # лицензия MIT
+tests/                     # простые тесты
 ```
 
 ## Идеи для следующей версии
