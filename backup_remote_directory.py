@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 import paramiko
+from paramiko.ssh_exception import SSHException
 
 
 DEFAULT_PORT = 22
@@ -72,6 +73,16 @@ def create_ssh_client(accept_new_host_key: bool) -> paramiko.SSHClient:
     else:
         client.set_missing_host_key_policy(paramiko.RejectPolicy())
     return client
+
+
+def is_unknown_host_key_error(exc: Exception) -> bool:
+    message = str(exc).lower()
+    return (
+        "not found in known_hosts" in message
+        or "server" in message
+        and "not found" in message
+        and "known_hosts" in message
+    )
 
 
 def stream_backup(
@@ -158,6 +169,58 @@ def stream_backup(
     return local_path
 
 
+def stream_backup_with_known_host_prompt(
+    *,
+    host: str,
+    port: int,
+    username: str,
+    password: str,
+    remote_dir: str,
+    local_dir: Path,
+    use_sudo: bool,
+    sudo_password: str | None,
+    accept_new_host_key: bool,
+    non_interactive: bool,
+) -> Path:
+    try:
+        return stream_backup(
+            host=host,
+            port=port,
+            username=username,
+            password=password,
+            remote_dir=remote_dir,
+            local_dir=local_dir,
+            use_sudo=use_sudo,
+            sudo_password=sudo_password,
+            accept_new_host_key=accept_new_host_key,
+        )
+    except SSHException as exc:
+        if accept_new_host_key or non_interactive or not is_unknown_host_key_error(exc):
+            raise
+
+        print()
+        print("Сервер ещё не сохранён в SSH known_hosts.")
+        print("Это защита от подключения к неизвестному или подменённому серверу.")
+        print()
+        print(f"Сервер: {host}:{port}")
+        print()
+        print("Если это ваш сервер и вы доверяете подключению, можно принять SSH host key и повторить.")
+        if not prompt_yes_no("Доверять этому серверу и продолжить", default=False):
+            raise RuntimeError("Подключение остановлено: SSH host key не принят.") from exc
+
+        return stream_backup(
+            host=host,
+            port=port,
+            username=username,
+            password=password,
+            remote_dir=remote_dir,
+            local_dir=local_dir,
+            use_sudo=use_sudo,
+            sudo_password=sudo_password,
+            accept_new_host_key=True,
+        )
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Бэкап директории с Linux-сервера по SSH в локальный tar.gz архив."
@@ -228,6 +291,7 @@ def collect_runtime_config(args: argparse.Namespace) -> dict[str, object]:
         "use_sudo": use_sudo,
         "sudo_password": sudo_password,
         "accept_new_host_key": args.accept_new_host_key,
+        "non_interactive": non_interactive,
     }
 
 
@@ -237,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         runtime = collect_runtime_config(args)
-        saved_path = stream_backup(**runtime)
+        saved_path = stream_backup_with_known_host_prompt(**runtime)
     except KeyboardInterrupt:
         print("\nОперация отменена пользователем.")
         return 130
