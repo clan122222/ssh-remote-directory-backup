@@ -3,7 +3,6 @@ import unittest
 from backup_remote_directory import (
     build_local_backup_name,
     build_tar_command,
-    is_unknown_host_key_error,
     sanitize_name,
 )
 
@@ -26,14 +25,6 @@ class BackupScriptTests(unittest.TestCase):
             build_local_backup_name("server", "/etc/x-ui", timestamp="20260419-210000"),
             "server_etc_x-ui_20260419-210000.tar.gz",
         )
-
-    def test_detects_unknown_host_key_error(self) -> None:
-        self.assertTrue(
-            is_unknown_host_key_error(RuntimeError("Server '[1.2.3.4]:2222' not found in known_hosts"))
-        )
-
-    def test_does_not_treat_random_ssh_error_as_unknown_host(self) -> None:
-        self.assertFalse(is_unknown_host_key_error(RuntimeError("Authentication failed")))
 
 
 if __name__ == "__main__":
