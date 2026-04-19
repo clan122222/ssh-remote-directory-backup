@@ -2,6 +2,8 @@
 
 Небольшой Python-скрипт для создания бэкапа папки на Linux-сервере по SSH с мгновенной выгрузкой архива на локальный компьютер.
 
+![Windows one-click launcher preview](screenshots/windows-one-click-launcher.svg)
+
 ## Что делает скрипт
 
 - подключается к серверу по SSH;
@@ -181,6 +183,8 @@ backup_remote_directory.py  # основной скрипт
 run_backup.bat             # запуск одной кнопкой в Windows
 requirements.txt           # зависимости
 LICENSE                    # лицензия MIT
+CHANGELOG.md              # история релизов
+screenshots/              # изображения для README
 tests/                     # простые тесты
 ```
 
